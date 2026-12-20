@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>อิสกร การนวดแผนไทย | ระบบจองคิวและจัดการเวลาให้บริการ</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-badge">เปิดให้บริการทุกวัน 09:00 – 21:00 น. • จองได้ตลอดเมื่อหมอนวดและเตียงพร้อม</div>
+      <h1 id="hero-shop-name">อิสกร การนวดแผนไทย</h1>
+      <p id="hero-tagline">ศาสตร์แห่งการผ่อนคลายแบบไทยแท้ จองคิวออนไลน์ได้ด้วยตนเอง เลือกบริการ เลือกหมอนวด และติดตามสถานะเวลาให้บริการได้อย่างสะดวกและแม่นยำ</p>
+      <div class="flex-row">
+        <a href="/booking.html" class="btn btn-gold">จองคิวออนไลน์ทันที</a>
+        <a href="/my-bookings.html" class="btn btn-outline" style="background: rgba(255,255,255,0.12); color: #FFF; border-color: rgba(255,255,255,0.5);">ตรวจสอบสถานะคิวของฉัน</a>
+      </div>
+      <div class="hero-meta" id="hero-meta">
+        <span>เวลาทำการ: 09:00 – 21:00 น.</span>
+        <span>•</span>
+        <span>รับชำระ: โอนบัญชีธนาคาร / สแกน QR พร้อมเพย์ / เงินสด</span>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>รายการบริการนวดและอัตราค่าบริการ</h2>
+      <a href="/booking.html" class="btn btn-primary btn-sm">ไปหน้าจองคิว</a>
+    </div>
+    <div id="services-grid" class="grid grid-3">
+      <div class="card text-muted">กำลังโหลดรายการบริการ...</div>
+    </div>
+
+    <div class="section-head">
+      <h2>ทีมหมอนวดผู้เชี่ยวชาญ</h2>
+      <span class="text-muted">สามารถเลือกหมอนวดที่ต้องการได้ในขั้นตอนการจอง</span>
+    </div>
+    <div id="therapists-grid" class="grid grid-4">
+      <div class="card text-muted">กำลังโหลดข้อมูลหมอนวด...</div>
+    </div>
+
+    <div class="section-head">
+      <h2>ช่องทางชำระเงินหน้าร้านและข้อมูลร้าน</h2>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 class="card-title mb-1">ช่องทางชำระเงินที่รองรับ</h3>
+        <p class="text-muted mb-1">ชำระเงินหน้าร้านเมื่อเสร็จสิ้นการให้บริการ (การขยายเวลา 30–60 นาที ไม่คิดค่าบริการเพิ่ม)</p>
+        <div id="payment-info-box" class="payment-detail-box">กำลังโหลดข้อมูลการชำระเงิน...</div>
+      </div>
+      <div class="card">
+        <h3 class="card-title mb-1">ขั้นตอนการจองคิวออนไลน์</h3>
+        <ol style="padding-left: 1.25rem; margin: 0.4rem 0 0;">
+          <li>สมัครสมาชิกหรือเข้าสู่ระบบด้วยอีเมลของคุณ</li>
+          <li>เลือกประเภทบริการ วันที่ และหมอนวดที่ต้องการ</li>
+          <li>เลือกช่วงเวลาที่ว่างได้ตลอด 09:00 – 21:00 น. ระบบตรวจเช็กหมอนวดและเตียงว่างให้อัตโนมัติ</li>
+          <li>ตรวจสอบสถานะคิวและเวลานับถอยหลังได้ในหน้า "คิวของฉัน"</li>
+        </ol>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>

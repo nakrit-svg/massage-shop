@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>คิวของฉัน | อิสกร การนวดแผนไทย</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <div class="section-head" style="margin-top:0;">
+      <div>
+        <h2>สถานะคิวและประวัติการใช้บริการของฉัน</h2>
+        <div class="text-muted">ตรวจสอบคิวที่จองไว้ เวลานับถอยหลังขณะรับบริการ และประวัติย้อนหลัง</div>
+      </div>
+      <a href="/booking.html" class="btn btn-primary">+ จองคิวใหม่</a>
+    </div>
+
+    <div id="active-bookings-section" class="mb-2"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">รายการจองทั้งหมด</h3>
+        <button class="btn btn-soft btn-sm" id="btn-refresh">รีเฟรชข้อมูล</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสคิว</th>
+              <th>วันที่ / เวลา</th>
+              <th>บริการ</th>
+              <th>หมอนวด / เตียง</th>
+              <th>ระยะเวลา</th>
+              <th>ราคา</th>
+              <th>สถานะ</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-tbody">
+            <tr><td colspan="8" class="text-muted">กำลังโหลดข้อมูล...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/my-bookings.js"></script>
+</body>
+</html>

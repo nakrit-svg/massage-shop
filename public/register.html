@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สมัครสมาชิก | อิสกร การนวดแผนไทย</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container-narrow">
+    <div class="card">
+      <h2 class="card-title mb-1" style="font-size:1.4rem;">สมัครสมาชิกใหม่</h2>
+      <p class="text-muted mb-2">สมัครเพื่อจองคิวนวดออนไลน์และตรวจสอบสถานะคิวได้ทันที</p>
+
+      <div id="reg-error" class="alert alert-danger" style="display:none;"></div>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label for="full_name">ชื่อ-นามสกุล</label>
+          <input type="text" id="full_name" required placeholder="เช่น นายสมชาย ใจดี">
+        </div>
+        <div class="form-group">
+          <label for="phone">เบอร์โทรศัพท์</label>
+          <input type="text" id="phone" required placeholder="เช่น 081-234-5678">
+        </div>
+        <div class="form-group">
+          <label for="email">อีเมล</label>
+          <input type="email" id="email" required placeholder="example@email.com">
+        </div>
+        <div class="form-group">
+          <label for="password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <input type="password" id="password" required minlength="6" placeholder="กำหนดรหัสผ่าน">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">สมัครสมาชิก</button>
+      </form>
+
+      <p class="mt-2 text-muted" style="text-align:center;">
+        มีบัญชีอยู่แล้ว? <a href="/login.html"><strong>เข้าสู่ระบบ</strong></a>
+      </p>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (async function () {
+      await renderNavbar('register');
+      document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('reg-error');
+        errBox.style.display = 'none';
+        try {
+          await apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: {
+              full_name: document.getElementById('full_name').value.trim(),
+              phone: document.getElementById('phone').value.trim(),
+              email: document.getElementById('email').value.trim(),
+              password: document.getElementById('password').value
+            }
+          });
+          showToast('สมัครสมาชิกสำเร็จ!');
+          window.location.href = '/booking.html';
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.style.display = 'block';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

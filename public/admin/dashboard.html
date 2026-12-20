@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบผู้ดูแลระบบและรายงานสรุป | อิสกร การนวดแผนไทย</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <div class="section-head" style="margin-top:0;">
+      <div>
+        <h2>ระบบจัดการผู้ดูแลระบบ — อิสกร การนวดแผนไทย</h2>
+        <div class="text-muted">จัดการข้อมูลบริการ หมอนวด เตียงนวด อุปกรณ์ ESP32 ตั้งค่าร้าน และตรวจสอบรายงานสรุปรายได้</div>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" data-tab="reports">รายงานสรุปและรายได้</button>
+      <button class="tab-btn" data-tab="services">ประเภทบริการและราคา</button>
+      <button class="tab-btn" data-tab="therapists">ข้อมูลหมอนวด</button>
+      <button class="tab-btn" data-tab="beds">เตียงนวด & ESP32</button>
+      <button class="tab-btn" data-tab="users">ผู้ใช้งาน / พนักงาน</button>
+      <button class="tab-btn" data-tab="settings">ตั้งค่าร้าน & การชำระเงิน</button>
+    </div>
+
+    <!-- TAB 1: REPORTS -->
+    <section id="tab-reports" class="tab-panel">
+      <div class="card mb-2 no-print">
+        <div class="flex-row justify-between">
+          <div class="flex-row">
+            <label style="font-weight:600;">ตั้งแต่วันที่</label>
+            <input type="date" id="rep-start" style="width:auto;">
+            <label style="font-weight:600;">ถึงวันที่</label>
+            <input type="date" id="rep-end" style="width:auto;">
+            <button class="btn btn-primary btn-sm" id="btn-load-report">ดูรายงาน</button>
+          </div>
+          <div class="flex-row">
+            <button class="btn btn-outline btn-sm" id="btn-export-csv">ส่งออก CSV (Excel)</button>
+            <button class="btn btn-soft btn-sm" onclick="window.print()">พิมพ์รายงาน</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rep-kpi-grid" class="grid grid-4 mb-2"></div>
+
+      <div class="grid grid-2 mb-2">
+        <div class="card">
+          <h3 class="card-title mb-2">สรุปรายได้แยกตามช่องทางชำระเงิน</h3>
+          <div id="rep-payment-breakdown"></div>
+        </div>
+        <div class="card">
+          <h3 class="card-title mb-2">รายได้และจำนวนคิวแยกตามประเภทบริการ</h3>
+          <div id="rep-service-bars"></div>
+        </div>
+      </div>
+
+      <div class="card mb-2">
+        <h3 class="card-title mb-2">สรุปการให้บริการแยกตามหมอนวด</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>หมอนวด</th>
+                <th>คิวทั้งหมด</th>
+                <th>ให้บริการสำเร็จ</th>
+                <th>เวลานวดรวม (นาที)</th>
+                <th>รายได้รวม</th>
+              </tr>
+            </thead>
+            <tbody id="rep-therapist-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title mb-2">ประวัติการจองและการให้บริการในช่วงเวลาที่เลือก</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสคิว</th>
+                <th>วันที่ / เวลา</th>
+                <th>ลูกค้า</th>
+                <th>บริการ</th>
+                <th>หมอนวด / เตียง</th>
+                <th>ระยะเวลา</th>
+                <th>ยอดชำระ</th>
+                <th>ช่องทาง</th>
+                <th>สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="rep-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SERVICES -->
+    <section id="tab-services" class="tab-panel" style="display:none;">
+      <div class="grid grid-2" style="grid-template-columns: 1fr 2fr; align-items:start;">
+        <div class="card">
+          <h3 class="card-title mb-2" id="svc-form-title">เพิ่มประเภทบริการใหม่</h3>
+          <form id="svc-form">
+            <input type="hidden" id="svc-id">
+            <div class="form-group">
+              <label>ชื่อบริการ</label>
+              <input type="text" id="svc-name" required placeholder="เช่น นวดแผนไทย (60 นาที)">
+            </div>
+            <div class="form-group">
+              <label>รายละเอียด</label>
+              <textarea id="svc-desc" rows="2" placeholder="คำอธิบายสั้นๆ"></textarea>
+            </div>
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label>ระยะเวลา (นาที)</label>
+                <input type="number" id="svc-duration" required min="15" step="15" value="60">
+              </div>
+              <div class="form-group">
+                <label>ราคา (บาท)</label>
+                <input type="number" id="svc-price" required min="0" step="10" value="300">
+              </div>
+            </div>
+            <div class="form-group">
+              <label><input type="checkbox" id="svc-active" checked style="width:auto;"> เปิดให้บริการ</label>
+            </div>
+            <div class="flex-row">
+              <button type="submit" class="btn btn-primary btn-sm">บันทึกข้อมูล</button>
+              <button type="button" class="btn btn-soft btn-sm" id="svc-reset">ล้างฟอร์ม</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 class="card-title mb-2">รายการประเภทบริการทั้งหมด</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ชื่อบริการ</th><th>ระยะเวลา</th><th>ราคา</th><th>สถานะ</th><th>จัดการ</th></tr>
+              </thead>
+              <tbody id="admin-services-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: THERAPISTS -->
+    <section id="tab-therapists" class="tab-panel" style="display:none;">
+      <div class="grid grid-2" style="grid-template-columns: 1fr 2fr; align-items:start;">
+        <div class="card">
+          <h3 class="card-title mb-2" id="th-form-title">เพิ่มข้อมูลหมอนวด</h3>
+          <form id="th-form">
+            <input type="hidden" id="th-id">
+            <div class="form-group">
+              <label>ชื่อ-นามสกุล</label>
+              <input type="text" id="th-name" required>
+            </div>
+            <div class="form-group">
+              <label>ชื่อเล่น</label>
+              <input type="text" id="th-nickname" required>
+            </div>
+            <div class="form-group">
+              <label>ความเชี่ยวชาญ</label>
+              <input type="text" id="th-specialty" placeholder="เช่น นวดแผนไทย, นวดฝ่าเท้า">
+            </div>
+            <div class="form-group">
+              <label>เบอร์โทรศัพท์</label>
+              <input type="text" id="th-phone">
+            </div>
+            <div class="form-group">
+              <label>สถานะปัจจุบัน</label>
+              <select id="th-status">
+                <option value="available">พร้อมให้บริการ (ว่าง)</option>
+                <option value="busy">กำลังติดคิว</option>
+                <option value="off_duty">หยุดพัก / ไม่อยู่เวร</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label><input type="checkbox" id="th-active" checked style="width:auto;"> เปิดใช้งานในระบบ</label>
+            </div>
+            <div class="flex-row">
+              <button type="submit" class="btn btn-primary btn-sm">บันทึกข้อมูล</button>
+              <button type="button" class="btn btn-soft btn-sm" id="th-reset">ล้างฟอร์ม</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 class="card-title mb-2">รายชื่อหมอนวดทั้งหมด</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ชื่อเล่น / ชื่อเต็ม</th><th>ความเชี่ยวชาญ</th><th>เบอร์โทร</th><th>สถานะ</th><th>จัดการ</th></tr>
+              </thead>
+              <tbody id="admin-therapists-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BEDS -->
+    <section id="tab-beds" class="tab-panel" style="display:none;">
+      <div class="grid grid-2" style="grid-template-columns: 1fr 2fr; align-items:start;">
+        <div class="card">
+          <h3 class="card-title mb-2" id="bed-form-title">เพิ่มเตียงนวด</h3>
+          <form id="bed-form">
+            <input type="hidden" id="bed-id">
+            <div class="form-group">
+              <label>รหัสเตียง (เช่น BED-05)</label>
+              <input type="text" id="bed-code" required>
+            </div>
+            <div class="form-group">
+              <label>ชื่อเตียงนวด</label>
+              <input type="text" id="bed-name" required>
+            </div>
+            <div class="form-group">
+              <label>โซน / ห้อง</label>
+              <input type="text" id="bed-zone" placeholder="เช่น โซนนวดไทย (ชั้น 1)">
+            </div>
+            <div class="form-group">
+              <label>รหัสอุปกรณ์ ESP32 LED (ถ้ามี)</label>
+              <input type="text" id="bed-esp32" placeholder="เช่น ESP32-BED-01">
+            </div>
+            <div class="form-group">
+              <label>สถานะเตียง</label>
+              <select id="bed-status">
+                <option value="available">ว่างพร้อมใช้งาน</option>
+                <option value="occupied">กำลังใช้งาน</option>
+                <option value="maintenance">ปิดปรับปรุง</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label><input type="checkbox" id="bed-active" checked style="width:auto;"> เปิดใช้งาน</label>
+            </div>
+            <div class="flex-row">
+              <button type="submit" class="btn btn-primary btn-sm">บันทึกข้อมูล</button>
+              <button type="button" class="btn btn-soft btn-sm" id="bed-reset">ล้างฟอร์ม</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 class="card-title mb-2">รายการเตียงนวดและการเชื่อมต่อ ESP32 LED</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>รหัส / ชื่อเตียง</th><th>โซน</th><th>อุปกรณ์ ESP32 LED</th><th>สถานะ</th><th>จัดการ</th></tr>
+              </thead>
+              <tbody id="admin-beds-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: USERS -->
+    <section id="tab-users" class="tab-panel" style="display:none;">
+      <div class="grid grid-2" style="grid-template-columns: 1fr 2fr; align-items:start;">
+        <div class="card">
+          <h3 class="card-title mb-2">สร้างบัญชีพนักงาน / ผู้ดูแลระบบ</h3>
+          <form id="user-form">
+            <div class="form-group">
+              <label>ชื่อ-นามสกุล</label>
+              <input type="text" id="u-name" required>
+            </div>
+            <div class="form-group">
+              <label>อีเมล</label>
+              <input type="email" id="u-email" required>
+            </div>
+            <div class="form-group">
+              <label>เบอร์โทรศัพท์</label>
+              <input type="text" id="u-phone" required>
+            </div>
+            <div class="form-group">
+              <label>รหัสผ่าน</label>
+              <input type="password" id="u-password" required minlength="6">
+            </div>
+            <div class="form-group">
+              <label>บทบาท</label>
+              <select id="u-role">
+                <option value="staff">พนักงานหน้าร้าน (staff)</option>
+                <option value="admin">ผู้ดูแลระบบ (admin)</option>
+                <option value="customer">ลูกค้า (customer)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">สร้างบัญชี</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3 class="card-title mb-2">รายชื่อผู้ใช้งานทั้งหมดในระบบ</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ชื่อ-นามสกุล</th><th>อีเมล</th><th>เบอร์โทร</th><th>บทบาท</th><th>สถานะ</th></tr>
+              </thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SETTINGS -->
+    <section id="tab-settings" class="tab-panel" style="display:none;">
+      <div class="card" style="max-width:740px;">
+        <h3 class="card-title mb-2">ตั้งค่าข้อมูลร้าน เวลาทำการ และช่องทางชำระเงิน</h3>
+        <form id="settings-form">
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label>ชื่อร้าน</label>
+              <input type="text" id="set-shop-name" required>
+            </div>
+            <div class="form-group">
+              <label>เบอร์โทรศัพท์ร้าน</label>
+              <input type="text" id="set-phone">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>คำโปรยร้าน</label>
+            <input type="text" id="set-tagline">
+          </div>
+          <div class="form-group">
+            <label>ที่อยู่ร้าน</label>
+            <input type="text" id="set-address">
+          </div>
+          <div class="grid grid-3">
+            <div class="form-group">
+              <label>เวลาเปิดร้าน</label>
+              <input type="time" id="set-open" required>
+            </div>
+            <div class="form-group">
+              <label>เวลาปิดร้าน</label>
+              <input type="time" id="set-close" required>
+            </div>
+            <div class="form-group">
+              <label>แจ้งเตือนใกล้หมดเวลา (นาทีสุดท้าย)</label>
+              <input type="number" id="set-near-end" min="5" max="60" value="20">
+            </div>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:1rem 0;">
+          <h4 style="margin:0 0 0.75rem; color:var(--primary);">ข้อมูลบัญชีธนาคารและพร้อมเพย์ (สำหรับแสดงตอนรับชำระเงิน)</h4>
+          <div class="grid grid-3">
+            <div class="form-group">
+              <label>ธนาคาร</label>
+              <input type="text" id="set-bank-name">
+            </div>
+            <div class="form-group">
+              <label>เลขที่บัญชีธนาคาร</label>
+              <input type="text" id="set-bank-acc">
+            </div>
+            <div class="form-group">
+              <label>ชื่อบัญชีธนาคาร</label>
+              <input type="text" id="set-bank-owner">
+            </div>
+          </div>
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label>เบอร์โทร / เลขพร้อมเพย์ (QR PromptPay)</label>
+              <input type="text" id="set-pp-id">
+            </div>
+            <div class="form-group">
+              <label>ชื่อบัญชีพร้อมเพย์</label>
+              <input type="text" id="set-pp-name">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">บันทึกการตั้งค่าทั้งหมด</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

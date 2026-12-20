@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจัดการคิวและเวลาให้บริการ (พนักงาน) | อิสกร การนวดแผนไทย</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <div class="section-head" style="margin-top:0;">
+      <div>
+        <h2>ศูนย์ควบคุมคิวและเวลาให้บริการ (พนักงาน)</h2>
+        <div class="text-muted">แจ้งเตือนใกล้หมดเวลา 20 นาทีสุดท้ายผ่านหน้าเว็บและไฟ LED (ไม่ใช้เสียง/Buzzer)</div>
+      </div>
+      <div class="flex-row">
+        <input type="date" id="staff-date" style="width:auto;">
+        <button class="btn btn-soft btn-sm" id="btn-refresh">รีเฟรช</button>
+      </div>
+    </div>
+
+    <!-- Visual Alert Banner (No audio/buzzer) -->
+    <div id="visual-alert-banner" style="display:none;" class="alert alert-warning"></div>
+
+    <!-- Live Bed Monitor Grid -->
+    <div class="card mb-2">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">สถานะเตียงนวดและเวลานับถอยหลังแบบเรียลไทม์</h3>
+          <span class="text-muted" style="font-size:0.84rem;">เขียว = ปกติ | เหลืองกะพริบ = เหลือ ≤ 20 นาที | แดงกะพริบ = ครบกำหนดเวลา</span>
+        </div>
+        <span class="badge badge-confirmed" id="sse-status">เชื่อมต่อเรียลไทม์แล้ว</span>
+      </div>
+      <div id="live-beds-grid" class="grid grid-4">
+        <div class="text-muted">กำลังโหลดสถานะเตียง...</div>
+      </div>
+    </div>
+
+    <!-- ESP32 Visual LED Simulator (2 sets per budget, LED only, NO Buzzer) -->
+    <div class="card mb-2">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">จำลองสถานะไฟ LED บอร์ด ESP32 (ESP32 LED Monitor — ไม่มี Buzzer)</h3>
+          <span class="text-muted" style="font-size:0.84rem;">ดึงข้อมูลจริงจาก API <code>/api/iot/devices</code> ชุดเดียวกับที่บอร์ด ESP32 ใช้งาน</span>
+        </div>
+        <button class="btn btn-soft btn-sm" id="btn-refresh-iot">อัปเดตสถานะ ESP32</button>
+      </div>
+      <div id="esp32-grid" class="grid grid-2">
+        <div class="text-muted">กำลังเชื่อมต่อข้อมูลอุปกรณ์ ESP32...</div>
+      </div>
+    </div>
+
+    <!-- Queue Management Table -->
+    <div class="card mb-2">
+      <div class="card-header">
+        <h3 class="card-title">รายการคิวจองประจำวัน</h3>
+        <span class="text-muted" id="queue-count-label"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสคิว</th>
+              <th>เวลา</th>
+              <th>ลูกค้า</th>
+              <th>บริการ / ระยะเวลา</th>
+              <th>หมอนวด / เตียง</th>
+              <th>สถานะ</th>
+              <th>การดำเนินการ</th>
+            </tr>
+          </thead>
+          <tbody id="staff-queue-tbody">
+            <tr><td colspan="7" class="text-muted">กำลังโหลดรายการคิว...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Visual Notifications Log -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">ประวัติการแจ้งเตือนล่าสุด (แสดงผลบนหน้าเว็บ)</h3>
+        <button class="btn btn-soft btn-sm" id="btn-read-all">ทำเครื่องหมายว่าอ่านแล้ว</button>
+      </div>
+      <div id="notifications-list" class="text-muted">กำลังโหลด...</div>
+    </div>
+  </main>
+
+  <!-- Modal 1: ขยายเวลาให้บริการ (30-60 นาที, ไม่คิดค่าบริการเพิ่ม) -->
+  <div class="modal-backdrop" id="modal-extend">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>ขยายเวลาให้บริการ (ไม่คิดค่าบริการเพิ่ม)</h3>
+        <button class="modal-close" data-close-modal="modal-extend">&times;</button>
+      </div>
+      <div id="ext-booking-info" class="mb-2" style="font-size:0.93rem;"></div>
+
+      <div class="form-group">
+        <label>เลือกระยะเวลาที่ต้องการขยายเพิ่ม (30 – 60 นาที)</label>
+        <div class="flex-row mb-1">
+          <button type="button" class="btn btn-soft btn-sm ext-preset" data-min="30">+30 นาที</button>
+          <button type="button" class="btn btn-soft btn-sm ext-preset" data-min="45">+45 นาที</button>
+          <button type="button" class="btn btn-soft btn-sm ext-preset" data-min="60">+60 นาที</button>
+        </div>
+        <input type="number" id="ext-minutes" min="30" max="60" value="30">
+        <div class="text-muted mt-1" style="font-size:0.83rem;">ค่าบริการขยายเวลา: <strong>0 บาท (ไม่คิดค่าบริการเพิ่ม)</strong> และสามารถยกเลิกได้หากบริการเสร็จก่อนกำหนดขยายเวลา</div>
+      </div>
+
+      <button type="button" class="btn btn-outline btn-sm mb-2" id="btn-check-ext" style="width:100%;">
+        ตรวจสอบตารางคิวถัดไปของหมอนวดและเตียงนวด
+      </button>
+
+      <div id="ext-check-result" style="display:none;"></div>
+
+      <div class="form-group mt-2">
+        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+          <input type="checkbox" id="ext-consent" style="width:auto;">
+          <span>ยืนยันว่าได้รับความยินยอมจากลูกค้าก่อนขยายเวลาแล้ว</span>
+        </label>
+      </div>
+
+      <div class="flex-row justify-between mt-2">
+        <button type="button" class="btn btn-soft" data-close-modal="modal-extend">ปิด</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-ext" disabled>ยืนยันการขยายเวลา</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: สิ้นสุดการให้บริการและบันทึกช่องทางชำระเงิน -->
+  <div class="modal-backdrop" id="modal-complete">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>สิ้นสุดการให้บริการและรับชำระเงิน</h3>
+        <button class="modal-close" data-close-modal="modal-complete">&times;</button>
+      </div>
+      <div id="complete-booking-info" class="mb-2"></div>
+
+      <label style="font-weight:600; font-size:0.92rem;">เลือกช่องทางชำระเงินของลูกค้า</label>
+      <div class="payment-options">
+        <button type="button" class="payment-option selected" data-pay="promptpay_qr">สแกน QR<br>พร้อมเพย์</button>
+        <button type="button" class="payment-option" data-pay="bank_transfer">โอนบัญชี<br>ธนาคาร</button>
+        <button type="button" class="payment-option" data-pay="cash">เงินสด<br>หน้าร้าน</button>
+      </div>
+
+      <div id="complete-payment-box" class="payment-detail-box"></div>
+
+      <div class="flex-row justify-between mt-2">
+        <button type="button" class="btn btn-soft" data-close-modal="modal-complete">ยกเลิก</button>
+        <button type="button" class="btn btn-success" id="btn-submit-complete">ยืนยันสิ้นสุดบริการ & บันทึกรับเงิน</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/staff.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จองคิวออนไลน์ | อิสกร การนวดแผนไทย</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <div class="section-head" style="margin-top:0;">
+      <div>
+        <h2>จองคิวออนไลน์ — อิสกร การนวดแผนไทย</h2>
+        <div class="text-muted">เปิดทำการ 09:00 – 21:00 น. • เลือกเวลาได้ตลอดเมื่อหมอนวดว่างและเตียงพร้อม</div>
+      </div>
+    </div>
+
+    <div id="auth-warning" class="alert alert-warning" style="display:none;">
+      กรุณา <a href="/login.html?next=/booking.html"><strong>เข้าสู่ระบบ</strong></a> หรือ <a href="/register.html"><strong>สมัครสมาชิก</strong></a> เพื่อยืนยันการจองคิว (คุณสามารถดูช่วงเวลาว่างได้ทันที)
+    </div>
+
+    <div class="grid grid-2" style="grid-template-columns: 1.5fr 1fr; align-items: start;">
+      <div class="card">
+        <h3 class="card-title mb-2">1. เลือกประเภทบริการ วันที่ และหมอนวด</h3>
+
+        <div class="form-group">
+          <label for="service_id">ประเภทบริการ</label>
+          <select id="service_id"></select>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="form-group">
+            <label for="booking_date">วันที่ต้องการจอง</label>
+            <input type="date" id="booking_date">
+          </div>
+          <div class="form-group">
+            <label for="therapist_id">เลือกหมอนวด</label>
+            <select id="therapist_id">
+              <option value="">ไม่ระบุ (ให้ร้านจัดหมอนวดที่ว่างให้)</option>
+            </select>
+          </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:1.25rem 0;">
+
+        <div class="card-header">
+          <h3 class="card-title">2. เลือกเวลาที่ต้องการ</h3>
+          <span class="text-muted" id="hours-label" style="font-size:0.85rem;">09:00 – 21:00 น.</span>
+        </div>
+
+        <div class="form-group">
+          <label>ระบุเวลาเริ่มต้นเองได้ตลอดช่วงเปิดทำการ (เช่น 09:15, 13:45)</label>
+          <div class="flex-row">
+            <input type="time" id="custom_time" min="09:00" max="20:30" style="max-width:190px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-check-custom">ตรวจสอบเวลาว่าง</button>
+          </div>
+          <div id="custom-time-result" class="mt-1" style="font-size:0.88rem;"></div>
+        </div>
+
+        <div class="form-group">
+          <label>หรือเลือกจากตารางช่วงเวลาด่วน (คลิกเพื่อเลือก)</label>
+          <div id="slot-grid" class="slot-grid">
+            <div class="text-muted">กำลังตรวจสอบตารางคิว...</div>
+          </div>
+        </div>
+
+        <div class="form-group mt-2">
+          <label for="notes">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+          <textarea id="notes" rows="2" placeholder="เช่น เน้นนวดบ่าไหล่, ต้องการน้ำหนักเบากลาง"></textarea>
+        </div>
+      </div>
+
+      <div class="card" style="position: sticky; top: 88px;">
+        <h3 class="card-title mb-2">สรุปรายการจองคิว</h3>
+        <div id="booking-summary" style="font-size:0.95rem; line-height:1.8;">
+          <div class="text-muted">กรุณาเลือกบริการและเวลาที่ต้องการ</div>
+        </div>
+
+        <div class="alert alert-info mt-2" style="font-size:0.84rem;">
+          ชำระเงินหน้าร้านเมื่อเสร็จสิ้นการให้บริการ (รองรับโอนบัญชีธนาคาร, สแกน QR พร้อมเพย์ และเงินสด)
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btn-confirm-booking" style="width:100%;" disabled>
+          ยืนยันการจองคิว
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/booking.js"></script>
+</body>
+</html>

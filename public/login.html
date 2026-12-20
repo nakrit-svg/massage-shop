@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เข้าสู่ระบบ | อิสกร การนวดแผนไทย</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container-narrow">
+    <div class="card">
+      <h2 class="card-title mb-1" style="font-size:1.4rem;">เข้าสู่ระบบ</h2>
+      <p class="text-muted mb-2">สำหรับลูกค้า พนักงาน และผู้ดูแลระบบ ร้านอิสกร การนวดแผนไทย</p>
+
+      <div id="login-error" class="alert alert-danger" style="display:none;"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">อีเมล</label>
+          <input type="email" id="email" required placeholder="example@email.com">
+        </div>
+        <div class="form-group">
+          <label for="password">รหัสผ่าน</label>
+          <input type="password" id="password" required placeholder="กรอกรหัสผ่าน">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบ</button>
+      </form>
+
+      <p class="mt-2 text-muted" style="text-align:center;">
+        ยังไม่มีบัญชีลูกค้า? <a href="/register.html"><strong>สมัครสมาชิกที่นี่</strong></a>
+      </p>
+
+      <div class="alert alert-info mt-2" style="margin-bottom:0; font-size:0.84rem;">
+        <strong>บัญชีสำหรับทดลองใช้งาน (Demo):</strong><br>
+        • ลูกค้า: <code>customer@isakorn.local</code> / <code>user1234</code><br>
+        • พนักงาน: <code>staff@isakorn.local</code> / <code>staff1234</code><br>
+        • ผู้ดูแลระบบ: <code>admin@isakorn.local</code> / <code>admin1234</code>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script>
+    (async function () {
+      const existing = await renderNavbar('login');
+      if (existing) {
+        if (existing.role === 'admin') window.location.href = '/admin/dashboard.html';
+        else if (existing.role === 'staff') window.location.href = '/staff/dashboard.html';
+        else window.location.href = '/my-bookings.html';
+        return;
+      }
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('login-error');
+        errBox.style.display = 'none';
+        try {
+          const email = document.getElementById('email').value.trim();
+          const password = document.getElementById('password').value;
+          const res = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: { email, password }
+          });
+          const params = new URLSearchParams(window.location.search);
+          const nextUrl = params.get('next');
+          if (nextUrl) {
+            window.location.href = nextUrl;
+          } else if (res.user.role === 'admin') {
+            window.location.href = '/admin/dashboard.html';
+          } else if (res.user.role === 'staff') {
+            window.location.href = '/staff/dashboard.html';
+          } else {
+            window.location.href = '/booking.html';
+          }
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.style.display = 'block';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
