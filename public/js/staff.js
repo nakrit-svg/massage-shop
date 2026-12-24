@@ -165,12 +165,13 @@
         actions = `
           <button class="btn btn-outline btn-sm act-confirm" data-id="${b.id}">ยืนยันคิว</button>
           <button class="btn btn-primary btn-sm act-start" data-id="${b.id}">เริ่มนวด</button>
+          <button class="btn btn-soft btn-sm act-edit" data-id="${b.id}">แก้ไข</button>
           <button class="btn btn-danger btn-sm act-cancel" data-id="${b.id}">ยกเลิก</button>
         `;
       } else if (b.status === 'confirmed') {
         actions = `
           <button class="btn btn-primary btn-sm act-start" data-id="${b.id}">เริ่มให้บริการ</button>
-          <button class="btn btn-soft btn-sm act-noshow" data-id="${b.id}">ไม่มาตามนัด</button>
+          <button class="btn btn-soft btn-sm act-edit" data-id="${b.id}">แก้ไข</button>
           <button class="btn btn-danger btn-sm act-cancel" data-id="${b.id}">ยกเลิก</button>
         `;
       } else if (b.status === 'in_progress') {
@@ -235,16 +236,10 @@
       });
     });
 
-    tbody.querySelectorAll('.act-noshow').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        if (!confirm('ยืนยันบันทึกลูกค้าไม่มาตามนัด?')) return;
-        try {
-          await apiFetch(`/api/staff/bookings/${btn.dataset.id}/cancel`, { method: 'POST', body: { no_show: true } });
-          showToast('บันทึกไม่มาตามนัดแล้ว');
-          await loadDashboard();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+    tbody.querySelectorAll('.act-edit').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const b = dashboardData.bookings.find((x) => String(x.id) === String(btn.dataset.id));
+        if (b) openEditBookingModal(b);
       });
     });
 
@@ -462,6 +457,76 @@
       await loadDashboard();
     } catch (err) {
       showToast(err.message, 'error');
+    }
+  });
+
+  // ============== EDIT BOOKING MODAL ==============
+  const editTimePicker = initThaiTimePicker('edit-time-picker', 'edit-start-time', {
+    minHour: 9,
+    maxHour: 20,
+    minuteStep: 5,
+    defaultValue: '09:00'
+  });
+
+  function openEditBookingModal(booking) {
+    activeModalBooking = booking;
+    const errBox = document.getElementById('edit-booking-error');
+    errBox.style.display = 'none';
+
+    document.getElementById('edit-booking-info').innerHTML = `
+      <div><strong>รหัสคิว:</strong> ${escapeHtml(booking.booking_code)} — ${escapeHtml(booking.customer_name)} (${escapeHtml(booking.customer_phone)})</div>
+    `;
+
+    const thSel = document.getElementById('edit-therapist');
+    thSel.innerHTML = (dashboardData.therapists || []).map((t) =>
+      `<option value="${t.id}">${escapeHtml(t.nickname)} — ${escapeHtml(t.name)}</option>`
+    ).join('');
+    thSel.value = String(booking.therapist_id);
+
+    const bedSel = document.getElementById('edit-bed');
+    bedSel.innerHTML = (dashboardData.beds || []).map((bed) =>
+      `<option value="${bed.id}">${escapeHtml(bed.name)} (${escapeHtml(bed.bed_code)})</option>`
+    ).join('');
+    bedSel.value = String(booking.bed_id);
+
+    const svcSel = document.getElementById('edit-service');
+    svcSel.innerHTML = (dashboardData.services || []).map((s) =>
+      `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+    ).join('');
+    svcSel.value = String(booking.service_id);
+
+    document.getElementById('edit-date').value = booking.booking_date;
+    document.getElementById('edit-duration').value = booking.base_duration_minutes;
+    document.getElementById('edit-notes').value = booking.notes || '';
+    if (editTimePicker) editTimePicker.setValue(formatTimeShort(booking.start_time));
+
+    openModal('modal-edit-booking');
+  }
+
+  document.getElementById('btn-submit-edit').addEventListener('click', async () => {
+    if (!activeModalBooking) return;
+    const errBox = document.getElementById('edit-booking-error');
+    errBox.style.display = 'none';
+
+    try {
+      const res = await apiFetch(`/api/staff/bookings/${activeModalBooking.id}`, {
+        method: 'PUT',
+        body: {
+          therapist_id: Number(document.getElementById('edit-therapist').value),
+          bed_id: Number(document.getElementById('edit-bed').value),
+          service_id: Number(document.getElementById('edit-service').value),
+          booking_date: document.getElementById('edit-date').value,
+          start_time: document.getElementById('edit-start-time').value,
+          duration_minutes: Number(document.getElementById('edit-duration').value),
+          notes: document.getElementById('edit-notes').value.trim()
+        }
+      });
+      showToast(res.message);
+      closeModal('modal-edit-booking');
+      await loadDashboard();
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = 'block';
     }
   });
 

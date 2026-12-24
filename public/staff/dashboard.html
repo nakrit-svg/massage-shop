@@ -158,6 +158,61 @@
     </div>
   </div>
 
+  <!-- Modal 3: แก้ไขรายละเอียดคิวจอง (เปลี่ยนหมอนวด / เตียง / บริการ / วันเวลา / หมายเหตุ) -->
+  <div class="modal-backdrop" id="modal-edit-booking">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>แก้ไขรายละเอียดคิวจอง</h3>
+        <button class="modal-close" data-close-modal="modal-edit-booking">&times;</button>
+      </div>
+      <div id="edit-booking-info" class="mb-2" style="font-size:0.93rem;"></div>
+      <div id="edit-booking-error" class="alert alert-danger" style="display:none;"></div>
+
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="edit-therapist">หมอนวด</label>
+          <select id="edit-therapist"></select>
+        </div>
+        <div class="form-group">
+          <label for="edit-bed">เตียงนวด</label>
+          <select id="edit-bed"></select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-service">ประเภทบริการ</label>
+        <select id="edit-service"></select>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="form-group">
+          <label for="edit-date">วันที่จอง</label>
+          <input type="date" id="edit-date">
+        </div>
+        <div class="form-group">
+          <label for="edit-duration">ระยะเวลา (นาที)</label>
+          <input type="number" id="edit-duration" min="15" max="480" step="15">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>เวลาเริ่มต้น (ระบบ 24 ชม.)</label>
+        <div id="edit-time-picker" class="thai-time-picker"></div>
+        <input type="hidden" id="edit-start-time" value="09:00">
+      </div>
+
+      <div class="form-group">
+        <label for="edit-notes">หมายเหตุ (เช่น เหตุผลที่เปลี่ยนหมอนวดหรือปรับคิว)</label>
+        <textarea id="edit-notes" rows="2" placeholder="เช่น เปลี่ยนหมอกะทันหัน, ลูกค้าขอเปลี่ยนเตียง"></textarea>
+      </div>
+
+      <div class="flex-row justify-between mt-2">
+        <button type="button" class="btn btn-soft" data-close-modal="modal-edit-booking">ปิด</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-edit">บันทึกการแก้ไข</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/js/api.js"></script>
   <script src="/js/staff.js"></script>
 </body>

@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, withTransaction, getShopSettings } = require('../config/db');
 const { authenticate, authorize } = require('../middleware/auth');
 const {
+  ACTIVE_BOOKING_STATUSES,
   BookingError,
   computeAlertState,
   checkExtensionAvailability,
@@ -9,7 +10,16 @@ const {
   cancelExtension
 } = require('../services/bookingEngine');
 const { addClient, broadcast } = require('../services/sseHub');
-const { toMySQLDate, toMySQLDateTime, minutesToTime, formatHHMM } = require('../utils/time');
+const {
+  toMySQLDate,
+  toMySQLDateTime,
+  timeToMinutes,
+  minutesToTime,
+  formatHHMM,
+  rangesOverlap,
+  isValidDateStr,
+  isValidTimeStr
+} = require('../utils/time');
 
 const router = express.Router();
 
@@ -91,8 +101,9 @@ router.get('/dashboard', authenticate, authorize('staff', 'admin'), async (req, 
       'SELECT * FROM notifications ORDER BY created_at DESC LIMIT 25'
     );
 
-    // 4. Therapists & beds list for reassignment
+    // 4. Therapists & services list for reassignment / editing
     const [therapists] = await pool.query('SELECT id, name, nickname, status FROM therapists WHERE is_active = 1 ORDER BY id ASC');
+    const [services] = await pool.query('SELECT id, name FROM services WHERE is_active = 1 ORDER BY id ASC');
 
     res.json({
       date,
@@ -107,6 +118,7 @@ router.get('/dashboard', authenticate, authorize('staff', 'admin'), async (req, 
       bookings: enrichedBookings,
       beds: liveBeds,
       therapists,
+      services,
       notifications
     });
   } catch (err) {
@@ -137,6 +149,130 @@ router.post('/bookings/:id/confirm', authenticate, authorize('staff', 'admin'), 
 
     broadcast('booking_updated', { action: 'confirmed', booking_id: bookingId });
     res.json({ message: 'ยืนยันคิวลูกค้าเรียบร้อยแล้ว' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/staff/bookings/:id — พนักงานแก้ไขรายละเอียดคิว (เปลี่ยนหมอนวด / เตียง / บริการ / วันเวลา / ระยะเวลา / หมายเหตุ)
+router.put('/bookings/:id', authenticate, authorize('staff', 'admin'), async (req, res, next) => {
+  try {
+    const bookingId = Number(req.params.id);
+    const {
+      therapist_id,
+      bed_id,
+      service_id,
+      booking_date,
+      start_time,
+      duration_minutes,
+      notes
+    } = req.body || {};
+
+    const updated = await withTransaction(async (conn) => {
+      const [rows] = await conn.query('SELECT * FROM bookings WHERE id = ? FOR UPDATE', [bookingId]);
+      if (rows.length === 0) throw new BookingError('ไม่พบรายการจองนี้', 404);
+      const booking = rows[0];
+      if (!['pending', 'confirmed'].includes(booking.status)) {
+        throw new BookingError('สามารถแก้ไขรายละเอียดได้เฉพาะคิวที่รอยืนยันหรือยืนยันแล้วเท่านั้น');
+      }
+
+      const nextTherapistId = therapist_id ? Number(therapist_id) : booking.therapist_id;
+      const nextBedId = bed_id ? Number(bed_id) : booking.bed_id;
+      const nextServiceId = service_id ? Number(service_id) : booking.service_id;
+      const nextDate = booking_date ? String(booking_date) : String(booking.booking_date);
+      const nextStartRaw = start_time ? String(start_time) : formatHHMM(booking.start_time);
+      const nextDuration = duration_minutes !== undefined && duration_minutes !== ''
+        ? Number(duration_minutes)
+        : Number(booking.base_duration_minutes);
+      const nextNotes = notes !== undefined ? String(notes).trim() : booking.notes;
+
+      if (!isValidDateStr(nextDate)) {
+        throw new BookingError('รูปแบบวันที่ไม่ถูกต้อง');
+      }
+      if (!isValidTimeStr(nextStartRaw)) {
+        throw new BookingError('รูปแบบเวลาไม่ถูกต้อง (ต้องเป็น HH:MM เช่น 13:30)');
+      }
+      if (!Number.isInteger(nextDuration) || nextDuration < 15 || nextDuration > 480) {
+        throw new BookingError('ระยะเวลาต้องอยู่ระหว่าง 15 ถึง 480 นาที');
+      }
+
+      const settings = await getShopSettings(conn);
+      const openMin = timeToMinutes(settings.open_time);
+      const closeMin = timeToMinutes(settings.close_time);
+      const startMin = timeToMinutes(nextStartRaw);
+      const endMin = startMin + nextDuration;
+
+      if (startMin < openMin || endMin > closeMin) {
+        throw new BookingError(`เวลาที่แก้ไขอยู่นอกเวลาทำการ (${formatHHMM(settings.open_time)} – ${formatHHMM(settings.close_time)} น.)`);
+      }
+
+      // ตรวจสอบคิวชนของหมอนวดใหม่และเตียงใหม่ในวันเดียวกัน (ยกเว้นคิวนี้เอง)
+      const [otherBookings] = await conn.query(
+        `SELECT b.id, b.booking_code, b.therapist_id, b.bed_id, b.start_time, b.end_time,
+                t.nickname AS therapist_nickname, bed.name AS bed_name
+         FROM bookings b
+         JOIN therapists t ON t.id = b.therapist_id
+         JOIN beds bed ON bed.id = b.bed_id
+         WHERE b.booking_date = ?
+           AND b.id != ?
+           AND b.status IN (?, ?, ?)
+           AND (b.therapist_id = ? OR b.bed_id = ?)`,
+        [nextDate, bookingId, ...ACTIVE_BOOKING_STATUSES, nextTherapistId, nextBedId]
+      );
+
+      for (const ob of otherBookings) {
+        const obStart = timeToMinutes(ob.start_time);
+        const obEnd = timeToMinutes(ob.end_time);
+        if (rangesOverlap(startMin, endMin, obStart, obEnd)) {
+          const reasons = [];
+          if (ob.therapist_id === nextTherapistId) reasons.push(`หมอนวด (${ob.therapist_nickname})`);
+          if (ob.bed_id === nextBedId) reasons.push(`เตียง (${ob.bed_name})`);
+          throw new BookingError(
+            `ไม่สามารถบันทึกได้ เนื่องจากชนกับคิว ${ob.booking_code} (${formatHHMM(ob.start_time)}–${formatHHMM(ob.end_time)} น.) ที่ ${reasons.join(' และ ')}`,
+            409
+          );
+        }
+      }
+
+      const startTimeSql = minutesToTime(startMin);
+      const endTimeSql = minutesToTime(endMin);
+
+      await conn.query(
+        `UPDATE bookings
+         SET service_id = ?,
+             therapist_id = ?,
+             bed_id = ?,
+             booking_date = ?,
+             start_time = ?,
+             end_time = ?,
+             original_end_time = ?,
+             base_duration_minutes = ?,
+             total_duration_minutes = ?,
+             notes = ?,
+             staff_id = ?
+         WHERE id = ?`,
+        [
+          nextServiceId,
+          nextTherapistId,
+          nextBedId,
+          nextDate,
+          startTimeSql,
+          endTimeSql,
+          endTimeSql,
+          nextDuration,
+          nextDuration + Number(booking.extended_minutes || 0),
+          nextNotes || null,
+          req.user.id,
+          bookingId
+        ]
+      );
+
+      const [refreshed] = await conn.query('SELECT * FROM bookings WHERE id = ? LIMIT 1', [bookingId]);
+      return refreshed[0];
+    });
+
+    broadcast('booking_updated', { action: 'edited', booking_id: bookingId });
+    res.json({ message: 'แก้ไขรายละเอียดคิวเรียบร้อยแล้ว', booking: updated });
   } catch (err) {
     next(err);
   }
