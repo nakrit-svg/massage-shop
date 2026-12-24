@@ -124,9 +124,15 @@
     servicesList = res.services || [];
     document.getElementById('admin-services-tbody').innerHTML = servicesList.map((s) => `
       <tr>
-        <td><strong>${escapeHtml(s.name)}</strong><br><span class="text-muted" style="font-size:0.8rem;">${escapeHtml(s.description || '')}</span></td>
-        <td>${s.duration_minutes} นาที</td>
-        <td>${formatMoney(s.price)}</td>
+        <td>
+          <div class="flex-row" style="align-items:flex-start; flex-wrap:nowrap;">
+            <div class="service-icon-box" style="width:40px; height:40px; border-radius:10px;">${getServiceIconSvg(s.icon_key, s.name)}</div>
+            <div>
+              <strong>${escapeHtml(s.name)}</strong><br>
+              <span class="text-muted" style="font-size:0.8rem;">${escapeHtml(s.description || '')}</span>
+            </div>
+          </div>
+        </td>
         <td><span class="badge ${s.is_active ? 'badge-in_progress' : 'badge-cancelled'}">${s.is_active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</span></td>
         <td><button class="btn btn-soft btn-sm edit-svc" data-id="${s.id}">แก้ไข</button></td>
       </tr>
@@ -139,9 +145,8 @@
         document.getElementById('svc-form-title').textContent = 'แก้ไขประเภทบริการ';
         document.getElementById('svc-id').value = s.id;
         document.getElementById('svc-name').value = s.name;
+        document.getElementById('svc-icon').value = resolveServiceIconKey(s.icon_key, s.name);
         document.getElementById('svc-desc').value = s.description || '';
-        document.getElementById('svc-duration').value = s.duration_minutes;
-        document.getElementById('svc-price').value = s.price;
         document.getElementById('svc-active').checked = Boolean(s.is_active);
       });
     });
@@ -151,6 +156,7 @@
     document.getElementById('svc-form-title').textContent = 'เพิ่มประเภทบริการใหม่';
     document.getElementById('svc-form').reset();
     document.getElementById('svc-id').value = '';
+    document.getElementById('svc-icon').value = 'thai';
     document.getElementById('svc-active').checked = true;
   }
   document.getElementById('svc-reset').addEventListener('click', resetSvcForm);
@@ -160,9 +166,8 @@
     const id = document.getElementById('svc-id').value;
     const payload = {
       name: document.getElementById('svc-name').value.trim(),
+      icon_key: document.getElementById('svc-icon').value,
       description: document.getElementById('svc-desc').value.trim(),
-      duration_minutes: Number(document.getElementById('svc-duration').value),
-      price: Number(document.getElementById('svc-price').value),
       is_active: document.getElementById('svc-active').checked
     };
     try {
@@ -337,6 +342,19 @@
   });
 
   // ================= SETTINGS =================
+  const openTimePicker = initThaiTimePicker('set-open-picker', 'set-open', {
+    minHour: 0,
+    maxHour: 23,
+    minuteStep: 5,
+    defaultValue: '09:00'
+  });
+  const closeTimePicker = initThaiTimePicker('set-close-picker', 'set-close', {
+    minHour: 0,
+    maxHour: 23,
+    minuteStep: 5,
+    defaultValue: '21:00'
+  });
+
   async function loadSettings() {
     const res = await apiFetch('/api/admin/settings');
     const st = res.settings;
@@ -344,8 +362,10 @@
     document.getElementById('set-phone').value = st.phone || '';
     document.getElementById('set-tagline').value = st.shop_tagline || '';
     document.getElementById('set-address').value = st.address || '';
-    document.getElementById('set-open').value = formatTimeShort(st.open_time);
-    document.getElementById('set-close').value = formatTimeShort(st.close_time);
+    if (openTimePicker) openTimePicker.setValue(formatTimeShort(st.open_time));
+    else document.getElementById('set-open').value = formatTimeShort(st.open_time);
+    if (closeTimePicker) closeTimePicker.setValue(formatTimeShort(st.close_time));
+    else document.getElementById('set-close').value = formatTimeShort(st.close_time);
     document.getElementById('set-near-end').value = st.near_end_alert_minutes || 20;
     document.getElementById('set-bank-name').value = st.bank_name || '';
     document.getElementById('set-bank-acc').value = st.bank_account_number || '';

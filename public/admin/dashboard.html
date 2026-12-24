@@ -19,7 +19,7 @@
 
     <div class="tabs no-print">
       <button class="tab-btn active" data-tab="reports">รายงานสรุปและรายได้</button>
-      <button class="tab-btn" data-tab="services">ประเภทบริการและราคา</button>
+      <button class="tab-btn" data-tab="services">ประเภทบริการ</button>
       <button class="tab-btn" data-tab="therapists">ข้อมูลหมอนวด</button>
       <button class="tab-btn" data-tab="beds">เตียงนวด & ESP32</button>
       <button class="tab-btn" data-tab="users">ผู้ใช้งาน / พนักงาน</button>
@@ -106,26 +106,28 @@
           <form id="svc-form">
             <input type="hidden" id="svc-id">
             <div class="form-group">
-              <label>ชื่อบริการ</label>
-              <input type="text" id="svc-name" required placeholder="เช่น นวดแผนไทย (60 นาที)">
+              <label>ชื่อประเภทบริการ (ไม่ต้องใส่วงเล็บเวลา)</label>
+              <input type="text" id="svc-name" required placeholder="เช่น นวดแผนไทย, นวดฝ่าเท้า">
             </div>
             <div class="form-group">
-              <label>รายละเอียด</label>
-              <textarea id="svc-desc" rows="2" placeholder="คำอธิบายสั้นๆ"></textarea>
+              <label>ไอคอนประจำบริการ</label>
+              <select id="svc-icon">
+                <option value="thai">ดอกบัวสปา (นวดแผนไทย)</option>
+                <option value="foot">ฝ่าเท้ากดจุด (นวดฝ่าเท้า)</option>
+                <option value="aroma">หยดน้ำมันหอมระเหย (นวดน้ำมันอโรมา)</option>
+                <option value="shoulder">สรีระคอ บ่า ไหล่ (ออฟฟิศซินโดรม)</option>
+                <option value="herbal">ลูกประคบสมุนไพร (นวดประคบ)</option>
+                <option value="spa">หินสปาผ่อนคลาย (สปาทั่วไป)</option>
+              </select>
             </div>
-            <div class="grid grid-2">
-              <div class="form-group">
-                <label>ระยะเวลา (นาที)</label>
-                <input type="number" id="svc-duration" required min="15" step="15" value="60">
-              </div>
-              <div class="form-group">
-                <label>ราคา (บาท)</label>
-                <input type="number" id="svc-price" required min="0" step="10" value="300">
-              </div>
+            <div class="form-group">
+              <label>รายละเอียด (แสดงข้างล่างไอคอน)</label>
+              <textarea id="svc-desc" rows="2" placeholder="คำอธิบายจุดเด่นของบริการ"></textarea>
             </div>
             <div class="form-group">
               <label><input type="checkbox" id="svc-active" checked style="width:auto;"> เปิดให้บริการ</label>
             </div>
+            <div class="text-muted mb-2" style="font-size:0.82rem;">* ลูกค้าเป็นผู้เลือกระยะเวลาที่ต้องการตอนจอง และพนักงานกำหนดยอดราคาจริงตอนรับชำระเงิน</div>
             <div class="flex-row">
               <button type="submit" class="btn btn-primary btn-sm">บันทึกข้อมูล</button>
               <button type="button" class="btn btn-soft btn-sm" id="svc-reset">ล้างฟอร์ม</button>
@@ -137,7 +139,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>ชื่อบริการ</th><th>ระยะเวลา</th><th>ราคา</th><th>สถานะ</th><th>จัดการ</th></tr>
+                <tr><th>ประเภทบริการและรายละเอียด</th><th>สถานะ</th><th>จัดการ</th></tr>
               </thead>
               <tbody id="admin-services-tbody"></tbody>
             </table>
@@ -326,12 +328,14 @@
           </div>
           <div class="grid grid-3">
             <div class="form-group">
-              <label>เวลาเปิดร้าน</label>
-              <input type="time" id="set-open" required>
+              <label>เวลาเปิดร้าน (24 ชม.)</label>
+              <div id="set-open-picker" class="thai-time-picker" style="width:100%; justify-content:center;"></div>
+              <input type="hidden" id="set-open" value="09:00">
             </div>
             <div class="form-group">
-              <label>เวลาปิดร้าน</label>
-              <input type="time" id="set-close" required>
+              <label>เวลาปิดร้าน (24 ชม.)</label>
+              <div id="set-close-picker" class="thai-time-picker" style="width:100%; justify-content:center;"></div>
+              <input type="hidden" id="set-close" value="21:00">
             </div>
             <div class="form-group">
               <label>แจ้งเตือนใกล้หมดเวลา (นาทีสุดท้าย)</label>

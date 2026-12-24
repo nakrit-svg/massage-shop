@@ -67,13 +67,14 @@ router.get('/services', async (req, res, next) => {
 
 router.post('/services', async (req, res, next) => {
   try {
-    const { name, description, duration_minutes, price, is_active = 1 } = req.body;
-    if (!name || !duration_minutes || price === undefined) {
-      return res.status(400).json({ error: 'กรุณาระบุชื่อบริการ ระยะเวลา และราคา' });
+    const { name, description, icon_key = 'thai', duration_minutes = 60, price = 0, is_active = 1 } = req.body;
+    if (!name) {
+      return res.status(400).json({ error: 'กรุณาระบุชื่อประเภทบริการ' });
     }
+    const cleanName = String(name).trim().replace(/\s*\(\s*\d+\s*นาที\s*\)\s*$/u, '').trim();
     const [result] = await pool.query(
-      `INSERT INTO services (name, description, duration_minutes, price, is_active) VALUES (?, ?, ?, ?, ?)`,
-      [String(name).trim(), description || '', Number(duration_minutes), Number(price), is_active ? 1 : 0]
+      `INSERT INTO services (name, description, icon_key, duration_minutes, price, is_active) VALUES (?, ?, ?, ?, ?, ?)`,
+      [cleanName, description || '', String(icon_key || 'thai').trim(), Number(duration_minutes || 60), Number(price || 0), is_active ? 1 : 0]
     );
     res.status(201).json({ message: 'เพิ่มประเภทบริการเรียบร้อยแล้ว', id: result.insertId });
   } catch (err) {
@@ -83,10 +84,11 @@ router.post('/services', async (req, res, next) => {
 
 router.put('/services/:id', async (req, res, next) => {
   try {
-    const { name, description, duration_minutes, price, is_active } = req.body;
+    const { name, description, icon_key = 'thai', duration_minutes = 60, price = 0, is_active } = req.body;
+    const cleanName = String(name).trim().replace(/\s*\(\s*\d+\s*นาที\s*\)\s*$/u, '').trim();
     await pool.query(
-      `UPDATE services SET name = ?, description = ?, duration_minutes = ?, price = ?, is_active = ? WHERE id = ?`,
-      [String(name).trim(), description || '', Number(duration_minutes), Number(price), is_active ? 1 : 0, Number(req.params.id)]
+      `UPDATE services SET name = ?, description = ?, icon_key = ?, duration_minutes = ?, price = ?, is_active = ? WHERE id = ?`,
+      [cleanName, description || '', String(icon_key || 'thai').trim(), Number(duration_minutes || 60), Number(price || 0), is_active ? 1 : 0, Number(req.params.id)]
     );
     res.json({ message: 'อัปเดตข้อมูลบริการเรียบร้อยแล้ว' });
   } catch (err) {

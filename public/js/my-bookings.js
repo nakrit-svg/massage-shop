@@ -43,7 +43,7 @@
 
     const tbody = document.getElementById('bookings-tbody');
     if (bookings.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" class="text-muted">คุณยังไม่มีรายการจองคิว <a href="/booking.html">จองคิวเลย</a></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-muted">คุณยังไม่มีรายการจองคิว <a href="/booking.html">จองคิวเลย</a></td></tr>';
       return;
     }
 
@@ -57,7 +57,6 @@
           <td>${escapeHtml(b.service_name)}</td>
           <td>${escapeHtml(b.therapist_nickname)}<br><span class="text-muted">${escapeHtml(b.bed_name)}</span></td>
           <td>${b.total_duration_minutes} นาที${extText}</td>
-          <td>${formatMoney(b.total_price)}${b.payment_method ? `<br><span class="text-muted" style="font-size:0.8rem;">${escapeHtml(PAYMENT_LABELS[b.payment_method] || '')}</span>` : ''}</td>
           <td>${statusBadge(b.status)}</td>
           <td>
             ${canCancel ? `<button class="btn btn-danger btn-sm btn-cancel-booking" data-id="${b.id}">ยกเลิกคิว</button>` : '<span class="text-muted">-</span>'}

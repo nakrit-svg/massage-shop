@@ -378,10 +378,14 @@
   });
 
   // ============== COMPLETE & PAYMENT MODAL ==============
+  const completePriceEl = document.getElementById('complete-price');
+
   function renderPaymentDetailBox() {
     if (!activeModalBooking || !dashboardData) return;
     const p = dashboardData.payment_info;
-    const amount = Number(activeModalBooking.total_price);
+    const rawVal = completePriceEl.value.trim();
+    const amount = rawVal !== '' && Number.isFinite(Number(rawVal)) && Number(rawVal) >= 0 ? Number(rawVal) : 0;
+    const amountText = rawVal === '' ? '<span class="text-muted">กรุณาระบุยอดเงินด้านบน</span>' : formatMoney(amount);
     const box = document.getElementById('complete-payment-box');
 
     if (selectedPaymentMethod === 'promptpay_qr') {
@@ -389,7 +393,7 @@
       box.innerHTML = `
         <div><strong>สแกน QR พร้อมเพย์ (PromptPay)</strong></div>
         <div class="mt-1">พร้อมเพย์: <strong>${escapeHtml(p.promptpay_id)}</strong> (${escapeHtml(p.promptpay_name)})</div>
-        <div>ยอดชำระ: <strong style="color:var(--primary); font-size:1.15rem;">${formatMoney(amount)}</strong></div>
+        <div>ยอดชำระ: <strong style="color:var(--primary); font-size:1.15rem;">${amountText}</strong></div>
         <div class="mt-1" style="font-size:0.76rem; word-break:break-all; color:var(--text-muted);">
           EMVCo Payload: <code>${escapeHtml(payload)}</code>
         </div>
@@ -400,29 +404,32 @@
         <div class="mt-1">ธนาคาร: <strong>${escapeHtml(p.bank_name)}</strong></div>
         <div>เลขที่บัญชี: <strong style="font-size:1.1rem; color:var(--primary);">${escapeHtml(p.bank_account_number)}</strong></div>
         <div>ชื่อบัญชี: ${escapeHtml(p.bank_account_name)}</div>
-        <div class="mt-1">ยอดชำระ: <strong>${formatMoney(amount)}</strong></div>
+        <div class="mt-1">ยอดชำระ: <strong>${amountText}</strong></div>
       `;
     } else {
       box.innerHTML = `
         <div><strong>ชำระด้วยเงินสดหน้าร้าน</strong></div>
-        <div class="mt-1">ยอดที่ต้องรับชำระ: <strong style="font-size:1.15rem; color:var(--primary);">${formatMoney(amount)}</strong></div>
+        <div class="mt-1">ยอดที่ต้องรับชำระ: <strong style="font-size:1.15rem; color:var(--primary);">${amountText}</strong></div>
       `;
     }
   }
 
+  completePriceEl.addEventListener('input', renderPaymentDetailBox);
+
   function openCompleteModal(booking) {
     activeModalBooking = booking;
     selectedPaymentMethod = 'promptpay_qr';
+    completePriceEl.value = Number(booking.total_price) > 0 ? Number(booking.total_price) : '';
     document.querySelectorAll('.payment-option').forEach((opt) => {
       opt.classList.toggle('selected', opt.dataset.pay === selectedPaymentMethod);
     });
     document.getElementById('complete-booking-info').innerHTML = `
       <div><strong>รหัสคิว:</strong> ${escapeHtml(booking.booking_code)} — ${escapeHtml(booking.customer_name)}</div>
-      <div><strong>บริการ:</strong> ${escapeHtml(booking.service_name)} (${booking.base_duration_minutes} นาที${booking.extended_minutes > 0 ? ` + ขยาย ${booking.extended_minutes} นาที ฟรี` : ''})</div>
-      <div><strong>ยอดชำระรวม:</strong> <strong style="color:var(--accent-dark); font-size:1.2rem;">${formatMoney(booking.total_price)}</strong> <span class="text-muted">(ไม่คิดค่าขยายเวลา)</span></div>
+      <div><strong>บริการ:</strong> ${escapeHtml(booking.service_name)} (ระยะเวลาจอง ${booking.base_duration_minutes} นาที${booking.extended_minutes > 0 ? ` + ขยาย ${booking.extended_minutes} นาที ฟรี` : ''})</div>
     `;
     renderPaymentDetailBox();
     openModal('modal-complete');
+    setTimeout(() => completePriceEl.focus(), 80);
   }
 
   document.querySelectorAll('.payment-option').forEach((opt) => {
@@ -436,10 +443,19 @@
 
   document.getElementById('btn-submit-complete').addEventListener('click', async () => {
     if (!activeModalBooking) return;
+    const rawPrice = completePriceEl.value.trim();
+    if (rawPrice === '' || !Number.isFinite(Number(rawPrice)) || Number(rawPrice) < 0) {
+      showToast('กรุณาระบุยอดค่าบริการที่ต้องชำระ (บาท) ก่อนบันทึกจบงาน', 'warning');
+      completePriceEl.focus();
+      return;
+    }
     try {
       const res = await apiFetch(`/api/staff/bookings/${activeModalBooking.id}/complete`, {
         method: 'POST',
-        body: { payment_method: selectedPaymentMethod }
+        body: {
+          payment_method: selectedPaymentMethod,
+          total_price: Number(rawPrice)
+        }
       });
       showToast(res.message);
       closeModal('modal-complete');

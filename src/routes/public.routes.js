@@ -28,11 +28,11 @@ router.get('/shop-info', async (req, res, next) => {
   }
 });
 
-// GET /api/services — รายการประเภทบริการที่เปิดให้บริการ
+// GET /api/services — รายการประเภทบริการที่เปิดให้บริการ (ไม่แสดงราคาฝั่งลูกค้า)
 router.get('/services', async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      'SELECT id, name, description, duration_minutes, price FROM services WHERE is_active = 1 ORDER BY price ASC, duration_minutes ASC'
+      'SELECT id, name, description, icon_key, duration_minutes FROM services WHERE is_active = 1 ORDER BY id ASC'
     );
     res.json({ services: rows });
   } catch (err) {
@@ -55,16 +55,17 @@ router.get('/therapists', async (req, res, next) => {
   }
 });
 
-// GET /api/availability?date=YYYY-MM-DD&service_id=1&therapist_id=&step=30&start_time=
+// GET /api/availability?date=YYYY-MM-DD&service_id=1&duration_minutes=60&therapist_id=&step=30&start_time=
 router.get('/availability', async (req, res, next) => {
   try {
-    const { date, service_id, therapist_id, step, start_time } = req.query;
+    const { date, service_id, duration_minutes, therapist_id, step, start_time } = req.query;
     if (!date || !service_id) {
       return res.status(400).json({ error: 'กรุณาระบุวันที่ (date) และรหัสบริการ (service_id)' });
     }
     const result = await getAvailabilityOverview({
       date: String(date),
       serviceId: Number(service_id),
+      durationMinutes: duration_minutes ? Number(duration_minutes) : null,
       therapistId: therapist_id ? Number(therapist_id) : null,
       stepMinutes: step ? Number(step) : 30,
       customStartTime: start_time ? String(start_time) : null

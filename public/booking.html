@@ -23,14 +23,32 @@
 
     <div class="grid grid-2" style="grid-template-columns: 1.5fr 1fr; align-items: start;">
       <div class="card">
-        <h3 class="card-title mb-2">1. เลือกประเภทบริการ วันที่ และหมอนวด</h3>
+        <h3 class="card-title mb-2">1. เลือกประเภทบริการ ระยะเวลา วันที่ และหมอนวด</h3>
 
         <div class="form-group">
-          <label for="service_id">ประเภทบริการ</label>
-          <select id="service_id"></select>
+          <label>เลือกประเภทบริการ (คลิกเลือกประเภทการนวดที่ต้องการ)</label>
+          <input type="hidden" id="service_id">
+          <div id="service-picker" class="service-picker-grid">
+            <div class="text-muted">กำลังโหลดรายการบริการ...</div>
+          </div>
         </div>
 
-        <div class="grid grid-2">
+        <div class="form-group mt-2">
+          <label>เลือกระยะเวลาที่ต้องการนวด</label>
+          <div class="duration-pills" id="duration-pills">
+            <button type="button" class="duration-pill selected" data-duration="60">60 นาที (1 ชม.)</button>
+            <button type="button" class="duration-pill" data-duration="90">90 นาที (1.5 ชม.)</button>
+            <button type="button" class="duration-pill" data-duration="120">120 นาที (2 ชม.)</button>
+            <button type="button" class="duration-pill" id="btn-custom-duration">+ ใส่เวลาที่ต้องการเอง</button>
+          </div>
+          <div id="custom-duration-box" class="flex-row mt-1" style="display:none;">
+            <input type="number" id="custom-duration-input" min="15" max="480" step="15" value="60" placeholder="ระบุจำนวนนาที เช่น 45, 150, 180" style="max-width:240px;">
+            <span class="text-muted" style="font-size:0.9rem;">นาที</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-apply-duration">ใช้เวลานี้</button>
+          </div>
+        </div>
+
+        <div class="grid grid-2 mt-2">
           <div class="form-group">
             <label for="booking_date">วันที่ต้องการจอง</label>
             <input type="date" id="booking_date">
@@ -51,9 +69,10 @@
         </div>
 
         <div class="form-group">
-          <label>ระบุเวลาเริ่มต้นเองได้ตลอดช่วงเปิดทำการ (เช่น 09:15, 13:45)</label>
+          <label>ระบุเวลาเริ่มต้นเองได้ตลอดช่วงเปิดทำการ (ระบบ 24 ชั่วโมง เช่น 09:15 น., 13:45 น.)</label>
           <div class="flex-row">
-            <input type="time" id="custom_time" min="09:00" max="20:30" style="max-width:190px;">
+            <div id="custom-time-picker" class="thai-time-picker"></div>
+            <input type="hidden" id="custom_time" value="09:00">
             <button type="button" class="btn btn-outline btn-sm" id="btn-check-custom">ตรวจสอบเวลาว่าง</button>
           </div>
           <div id="custom-time-result" class="mt-1" style="font-size:0.88rem;"></div>

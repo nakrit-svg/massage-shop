@@ -55,23 +55,52 @@ async function initDatabase() {
       );
     }
 
-    // 3. Seed Services (only if empty)
+    // Ensure icon_key column exists on existing databases (safe migration)
+    const [iconCols] = await connection.query(`SHOW COLUMNS FROM services LIKE 'icon_key'`);
+    if (iconCols.length === 0) {
+      await connection.query(`ALTER TABLE services ADD COLUMN icon_key VARCHAR(40) NOT NULL DEFAULT 'thai' AFTER description`);
+      console.log('Added icon_key column to services table.');
+    }
+
+    // 3. Seed Services (only if empty) — ไม่มีวงเล็บเวลาในชื่อบริการ และไม่กำหนดราคาตายตัว (ให้ร้านกำหนดตอนชำระเงิน)
     const [svcCount] = await connection.query('SELECT COUNT(*) AS cnt FROM services');
     if (svcCount[0].cnt === 0) {
       const seedServices = [
-        ['นวดแผนไทย (60 นาที)', 'นวดกดจุดผ่อนคลายกล้ามเนื้อตามศาสตร์แผนไทยแท้ ช่วยคลายความเมื่อยล้าและกระตุ้นการไหลเวียนโลหิต', 60, 300.00],
-        ['นวดแผนไทย (120 นาที)', 'นวดผ่อนคลายเต็มรูปแบบทั่วเรือนร่าง 2 ชั่วโมงเต็ม เหมาะสำหรับผู้ที่ปวดเมื่อยสะสม', 120, 550.00],
-        ['นวดฝ่าเท้า (60 นาที)', 'นวดกดจุดสะท้อนฝ่าเท้าพร้อมแช่เท้าสมุนไพร ช่วยผ่อนคลายและปรับสมดุลร่างกาย', 60, 300.00],
-        ['นวดน้ำมันอโรมา (60 นาที)', 'นวดผ่อนคลายด้วยน้ำมันหอมระเหยสูตรธรรมชาติ ช่วยบำรุงผิวและคลายความเครียด', 60, 450.00],
-        ['นวดคอ บ่า ไหล่ ออฟฟิศซินโดรม (60 นาที)', 'เน้นคลายพังผืดและอาการตึงบริเวณคอ บ่า ไหล่ และหลังส่วนบนโดยเฉพาะ', 60, 350.00],
-        ['นวดไทยประคบสมุนไพร (90 นาที)', 'นวดแผนไทยควบคู่ลูกประคบสมุนไพรสดอุ่นๆ ช่วยลดอาการปวดอักเสบของกล้ามเนื้อ', 90, 500.00]
+        ['นวดแผนไทย', 'นวดกดจุดผ่อนคลายกล้ามเนื้อตามศาสตร์แผนไทยแท้ ช่วยคลายความเมื่อยล้าและกระตุ้นการไหลเวียนโลหิต', 'thai', 60, 0.00],
+        ['นวดฝ่าเท้า', 'นวดกดจุดสะท้อนฝ่าเท้าพร้อมแช่เท้าสมุนไพร ช่วยผ่อนคลายและปรับสมดุลร่างกาย', 'foot', 60, 0.00],
+        ['นวดน้ำมันอโรมา', 'นวดผ่อนคลายด้วยน้ำมันหอมระเหยสูตรธรรมชาติ ช่วยบำรุงผิวและคลายความเครียด', 'aroma', 60, 0.00],
+        ['นวดคอ บ่า ไหล่ ออฟฟิศซินโดรม', 'เน้นคลายพังผืดและอาการตึงบริเวณคอ บ่า ไหล่ และหลังส่วนบนโดยเฉพาะ', 'shoulder', 60, 0.00],
+        ['นวดไทยประคบสมุนไพร', 'นวดแผนไทยควบคู่ลูกประคบสมุนไพรสดอุ่นๆ ช่วยลดอาการปวดอักเสบของกล้ามเนื้อ', 'herbal', 90, 0.00]
       ];
       for (const s of seedServices) {
         await connection.query(
-          `INSERT INTO services (name, description, duration_minutes, price) VALUES (?, ?, ?, ?)`,
+          `INSERT INTO services (name, description, icon_key, duration_minutes, price) VALUES (?, ?, ?, ?, ?)`,
           s
         );
       }
+    } else {
+      // Backfill appropriate icons on existing services
+      await connection.query(`UPDATE services SET icon_key = 'foot' WHERE icon_key = 'thai' AND name LIKE '%เท้า%'`);
+      await connection.query(`UPDATE services SET icon_key = 'aroma' WHERE icon_key = 'thai' AND (name LIKE '%น้ำมัน%' OR name LIKE '%อโรมา%')`);
+      await connection.query(`UPDATE services SET icon_key = 'shoulder' WHERE icon_key = 'thai' AND (name LIKE '%คอ%' OR name LIKE '%บ่า%' OR name LIKE '%ไหล่%')`);
+      await connection.query(`UPDATE services SET icon_key = 'herbal' WHERE icon_key = 'thai' AND (name LIKE '%ประคบ%' OR name LIKE '%สมุนไพร%')`);
+
+      // ปิดรายการซ้ำ "นวดแผนไทย (120 นาที)" และตัดวงเล็บเวลา "(xx นาที)" ออกจากชื่อบริการทั้งหมด + รีเซ็ตราคาเป็น 0
+      await connection.query(`UPDATE services SET is_active = 0 WHERE name = 'นวดแผนไทย (120 นาที)'`);
+      const [existingServices] = await connection.query(`SELECT id, name FROM services`);
+      const seenActiveNames = new Set();
+      for (const svc of existingServices) {
+        const cleanedName = String(svc.name || '').replace(/\s*\(\s*\d+\s*นาที\s*\)\s*$/u, '').trim();
+        if (cleanedName !== svc.name) {
+          const shouldDeactivate = seenActiveNames.has(cleanedName);
+          await connection.query(
+            `UPDATE services SET name = ?, price = 0.00${shouldDeactivate ? ', is_active = 0' : ''} WHERE id = ?`,
+            [cleanedName, svc.id]
+          );
+        }
+        seenActiveNames.add(cleanedName);
+      }
+      await connection.query(`UPDATE services SET price = 0.00`);
     }
 
     // 4. Seed Therapists (only if empty)

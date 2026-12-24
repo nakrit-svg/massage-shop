@@ -80,17 +80,13 @@ a {
   gap: 0.7rem;
 }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: var(--accent-light);
-  display: grid;
-  place-items: center;
-  font-size: 1.25rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-sm);
+.brand-logo {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  background: transparent;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(36, 75, 58, 0.12));
 }
 
 .brand-title {
@@ -749,6 +745,256 @@ tbody tr:hover {
 .mb-2 { margin-bottom: 1rem; }
 .flex-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .justify-between { justify-content: space-between; }
+
+/* Service Icon Box & Interactive Service Picker Cards */
+.service-icon-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--accent-light);
+  border: 1px solid #E8D5B5;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.service-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 0.85rem;
+}
+
+.service-picker-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 1.05rem 1.1rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--border);
+  background: #FFFFFF;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  transition: all 0.18s ease;
+}
+
+.service-picker-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.service-picker-card.selected {
+  border-color: var(--primary);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F8F5 100%);
+  box-shadow: 0 6px 18px rgba(36, 75, 58, 0.12);
+}
+
+.service-picker-card.selected .service-icon-box {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #F6DFB8;
+}
+
+.service-picker-top {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.service-picker-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #D3CBB8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: transparent;
+  background: #FFF;
+  transition: all 0.16s ease;
+}
+
+.service-picker-card.selected .service-picker-check {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFF;
+}
+
+.service-picker-name {
+  font-family: 'Prompt', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin: 0 0 0.3rem;
+  line-height: 1.35;
+}
+
+.service-picker-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+  flex-grow: 1;
+}
+
+/* Duration Picker Pills */
+.duration-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.duration-pill {
+  padding: 0.58rem 1.05rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  color: var(--text);
+  font-family: 'Prompt', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.duration-pill:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.duration-pill.selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 24-Hour Thai Time Combobox (พิมพ์เวลาเองได้ + มีตัวเลือกทุกๆ 5 นาที ไม่มี AM/PM) */
+.thai-time-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.32rem 0.55rem 0.32rem 0.78rem;
+  background: #FFFFFF;
+  border: 1px solid #D3CBB8;
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.thai-time-picker:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(36, 75, 58, 0.12);
+}
+
+.thai-time-icon {
+  color: var(--primary);
+  margin-right: 0.15rem;
+  flex-shrink: 0;
+}
+
+.thai-time-input {
+  width: 68px !important;
+  border: none !important;
+  padding: 0.25rem 0.2rem !important;
+  font-family: 'Prompt', monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  text-align: center;
+  box-shadow: none !important;
+}
+
+.thai-time-input:focus {
+  outline: none;
+}
+
+.thai-time-unit {
+  font-family: 'Prompt', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.thai-time-toggle {
+  border: none;
+  background: var(--surface-soft);
+  color: var(--primary);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  margin-left: 0.2rem;
+  transition: background 0.15s;
+}
+
+.thai-time-toggle:hover {
+  background: var(--primary-light);
+}
+
+.thai-time-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: 175px;
+  max-height: 230px;
+  overflow-y: auto;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 0.3rem;
+  z-index: 250;
+}
+
+.thai-time-dropdown.open {
+  display: block;
+}
+
+.thai-time-option {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.45rem 0.7rem;
+  border-radius: 7px;
+  text-align: left;
+  font-family: 'Prompt', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.thai-time-option:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.thai-time-option.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
 
 @media print {
   .navbar, .no-print, .tabs { display: none !important; }

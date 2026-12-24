@@ -33,14 +33,11 @@
       svcGrid.innerHTML = svcRes.services.map((s) => `
         <div class="card service-card">
           <div>
-            <div class="flex-row justify-between mb-1">
-              <span class="service-duration">${s.duration_minutes} นาที</span>
-              <span class="service-price">${formatMoney(s.price)}</span>
-            </div>
-            <h3 class="card-title">${escapeHtml(s.name)}</h3>
+            <div class="service-icon-box mb-1">${getServiceIconSvg(s.icon_key, s.name)}</div>
+            <h3 class="card-title mt-1">${escapeHtml(s.name)}</h3>
             <p class="text-muted mt-1" style="margin-bottom:0; font-size:0.92rem;">${escapeHtml(s.description || 'บริการนวดเพื่อสุขภาพโดยผู้เชี่ยวชาญ')}</p>
           </div>
-          <a href="/booking.html?service_id=${s.id}" class="btn btn-primary btn-sm" style="width:100%;">จองบริการนี้</a>
+          <a href="/booking.html?service_id=${s.id}" class="btn btn-primary btn-sm" style="width:100%;">เลือกบริการนี้</a>
         </div>
       `).join('');
     }

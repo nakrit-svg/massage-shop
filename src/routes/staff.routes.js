@@ -272,13 +272,19 @@ router.post('/bookings/:id/cancel-extension', authenticate, authorize('staff', '
   }
 });
 
-// POST /api/staff/bookings/:id/complete — สิ้นสุดการให้บริการและบันทึกช่องทางชำระเงิน (เงินสด / โอนธนาคาร / QR พร้อมเพย์)
+// POST /api/staff/bookings/:id/complete — สิ้นสุดการให้บริการ กำหนดยอดค่าบริการเอง และบันทึกช่องทางชำระเงิน
 router.post('/bookings/:id/complete', authenticate, authorize('staff', 'admin'), async (req, res, next) => {
   try {
     const bookingId = Number(req.params.id);
     const paymentMethod = req.body && req.body.payment_method ? String(req.body.payment_method) : 'cash';
     if (!['cash', 'bank_transfer', 'promptpay_qr'].includes(paymentMethod)) {
       throw new BookingError('ช่องทางชำระเงินไม่ถูกต้อง (ต้องเป็น cash, bank_transfer หรือ promptpay_qr)');
+    }
+
+    const hasCustomPrice = req.body && req.body.total_price !== undefined && req.body.total_price !== '';
+    const customPrice = hasCustomPrice ? Number(req.body.total_price) : null;
+    if (customPrice === null || !Number.isFinite(customPrice) || customPrice < 0) {
+      throw new BookingError('กรุณาระบุยอดค่าบริการที่ต้องการเรียกเก็บให้ถูกต้อง (0 บาทขึ้นไป)');
     }
 
     const result = await withTransaction(async (conn) => {
@@ -316,14 +322,15 @@ router.post('/bookings/:id/complete', authenticate, authorize('staff', 'admin'),
              actual_end_at = ?,
              extended_minutes = ?,
              total_duration_minutes = ?,
+             base_price = ?,
              extension_price = 0.00,
-             total_price = base_price,
+             total_price = ?,
              payment_status = 'paid',
              payment_method = ?,
              paid_at = ?,
              staff_id = ?
          WHERE id = ?`,
-        [nowStr, finalExtendedMins, finalTotalDuration, paymentMethod, nowStr, req.user.id, bookingId]
+        [nowStr, finalExtendedMins, finalTotalDuration, customPrice, customPrice, paymentMethod, nowStr, req.user.id, bookingId]
       );
 
       await conn.query(`UPDATE beds SET status = 'available' WHERE id = ? AND status = 'occupied'`, [booking.bed_id]);

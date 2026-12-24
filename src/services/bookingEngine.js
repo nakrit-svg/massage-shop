@@ -185,7 +185,7 @@ async function evaluateSlotAvailability(conn, { date, startTime, durationMinutes
 /**
  * Get slot grid across full opening hours (09:00 - 21:00) in configurable step (default 30 min, also supports custom start_time)
  */
-async function getAvailabilityOverview({ date, serviceId, therapistId = null, stepMinutes = 30, customStartTime = null }) {
+async function getAvailabilityOverview({ date, serviceId, durationMinutes = null, therapistId = null, stepMinutes = 30, customStartTime = null }) {
   if (!isValidDateStr(date)) {
     throw new BookingError('รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)');
   }
@@ -197,7 +197,12 @@ async function getAvailabilityOverview({ date, serviceId, therapistId = null, st
   const settings = await getShopSettings(pool);
   const openMin = timeToMinutes(settings.open_time);
   const closeMin = timeToMinutes(settings.close_time);
-  const duration = Number(service.duration_minutes);
+  const duration = durationMinutes !== null && durationMinutes !== undefined && durationMinutes !== ''
+    ? Number(durationMinutes)
+    : Number(service.duration_minutes || 60);
+  if (!Number.isInteger(duration) || duration < 15 || duration > 480) {
+    throw new BookingError('ระยะเวลาที่ต้องการนวดต้องอยู่ระหว่าง 15 ถึง 480 นาที');
+  }
   const step = Math.max(15, Math.min(60, Number(stepMinutes) || 30));
 
   // If today, hide slots already passed (allow 5-minute grace)
@@ -271,6 +276,7 @@ async function getAvailabilityOverview({ date, serviceId, therapistId = null, st
   return {
     date,
     service,
+    duration_minutes: duration,
     open_time: formatHHMM(settings.open_time),
     close_time: formatHHMM(settings.close_time),
     slots,
@@ -281,7 +287,7 @@ async function getAvailabilityOverview({ date, serviceId, therapistId = null, st
 /**
  * Create a booking safely inside a MySQL transaction (prevents double-booking)
  */
-async function createBooking({ customerId, serviceId, therapistId = null, bookingDate, startTime, notes = '' }) {
+async function createBooking({ customerId, serviceId, durationMinutes = null, therapistId = null, bookingDate, startTime, notes = '' }) {
   if (!isValidDateStr(bookingDate)) {
     throw new BookingError('รูปแบบวันที่ไม่ถูกต้อง');
   }
@@ -295,7 +301,12 @@ async function createBooking({ customerId, serviceId, therapistId = null, bookin
       throw new BookingError('ไม่พบประเภทบริการที่เลือก', 404);
     }
     const service = services[0];
-    const duration = Number(service.duration_minutes);
+    const duration = durationMinutes !== null && durationMinutes !== undefined && durationMinutes !== ''
+      ? Number(durationMinutes)
+      : Number(service.duration_minutes || 60);
+    if (!Number.isInteger(duration) || duration < 15 || duration > 480) {
+      throw new BookingError('ระยะเวลาที่ต้องการนวดต้องอยู่ระหว่าง 15 ถึง 480 นาที');
+    }
     const startMin = timeToMinutes(startTime);
     const endMin = startMin + duration;
     const startTimeSql = minutesToTime(startMin);
@@ -332,7 +343,8 @@ async function createBooking({ customerId, serviceId, therapistId = null, bookin
     const chosenTherapist = check.chosen_therapist;
     const chosenBed = check.chosen_bed;
     const bookingCode = generateBookingCode(bookingDate);
-    const basePrice = Number(service.price);
+    // ราคาถูกกำหนดโดยพนักงาน/ร้านตอนรับชำระเงิน
+    const basePrice = 0.00;
 
     const [insertRes] = await conn.query(
       `INSERT INTO bookings
@@ -365,7 +377,7 @@ async function createBooking({ customerId, serviceId, therapistId = null, bookin
       [
         bookingId,
         chosenBed.id,
-        `มีรายการจองใหม่ ${bookingCode}: ${service.name} วันที่ ${bookingDate} เวลา ${formatHHMM(startTimeSql)} น. (${chosenBed.name} / ${chosenTherapist.nickname})`
+        `มีรายการจองใหม่ ${bookingCode}: ${service.name} (${duration} นาที) วันที่ ${bookingDate} เวลา ${formatHHMM(startTimeSql)} น. (${chosenBed.name} / ${chosenTherapist.nickname})`
       ]
     );
 

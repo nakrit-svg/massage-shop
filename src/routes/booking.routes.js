@@ -6,10 +6,10 @@ const { broadcast } = require('../services/sseHub');
 
 const router = express.Router();
 
-// POST /api/bookings — ลูกค้าจองคิวออนไลน์
+// POST /api/bookings — ลูกค้าจองคิวออนไลน์ (เลือกระยะเวลาที่ต้องการเองได้ และไม่คิด/ไม่แสดงราคาตอนจอง)
 router.post('/', authenticate, async (req, res, next) => {
   try {
-    const { service_id, therapist_id, booking_date, start_time, notes } = req.body;
+    const { service_id, duration_minutes, therapist_id, booking_date, start_time, notes } = req.body;
     if (!service_id || !booking_date || !start_time) {
       return res.status(400).json({ error: 'กรุณาเลือกประเภทบริการ วันที่ และเวลาที่ต้องการจอง' });
     }
@@ -17,6 +17,7 @@ router.post('/', authenticate, async (req, res, next) => {
     const booking = await createBooking({
       customerId: req.user.id,
       serviceId: Number(service_id),
+      durationMinutes: duration_minutes ? Number(duration_minutes) : null,
       therapistId: therapist_id ? Number(therapist_id) : null,
       bookingDate: String(booking_date),
       startTime: String(start_time),
