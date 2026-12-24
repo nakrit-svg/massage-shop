@@ -20,10 +20,20 @@
       <span>รับชำระ: โอนบัญชีธนาคาร / สแกน QR พร้อมเพย์ / เงินสด</span>
     `;
 
+    const qrHtml = shop.qr_image_url
+      ? `
+        <div class="payment-qr-wrap">
+          <img src="${escapeHtml(shop.qr_image_url)}" alt="QR Code ชำระเงินร้านอิสกร การนวดแผนไทย" class="payment-qr-img">
+          <span class="text-muted" style="font-size:0.82rem;">สแกน QR Code ชำระเงินหน้าร้าน</span>
+        </div>
+      `
+      : '';
+
     document.getElementById('payment-info-box').innerHTML = `
       <div><strong>1. โอนบัญชีธนาคาร:</strong> ${escapeHtml(shop.bank_name)} — เลขบัญชี <strong>${escapeHtml(shop.bank_account_number)}</strong> (${escapeHtml(shop.bank_account_name)})</div>
       <div class="mt-1"><strong>2. สแกน QR พร้อมเพย์:</strong> ${escapeHtml(shop.promptpay_id)} (${escapeHtml(shop.promptpay_name)})</div>
       <div class="mt-1"><strong>3. เงินสด:</strong> ชำระที่เคาน์เตอร์หน้าร้าน</div>
+      ${qrHtml}
     `;
 
     const svcGrid = document.getElementById('services-grid');

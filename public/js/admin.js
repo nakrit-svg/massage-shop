@@ -355,6 +355,82 @@
     defaultValue: '21:00'
   });
 
+  const qrFileInput = document.getElementById('set-qr-file');
+  const qrPreviewFrame = document.getElementById('qr-preview-frame');
+  const btnUploadQr = document.getElementById('btn-upload-qr');
+  const btnDeleteQr = document.getElementById('btn-delete-qr');
+  let pendingQrDataUrl = null;
+
+  function renderQrPreview(srcUrl, isPersisted = false) {
+    if (srcUrl) {
+      qrPreviewFrame.innerHTML = `<img src="${escapeHtml(srcUrl)}" alt="QR Code ชำระเงิน">`;
+      btnDeleteQr.style.display = isPersisted ? 'inline-flex' : 'none';
+    } else {
+      qrPreviewFrame.innerHTML = '<span>ยังไม่ได้อัปโหลด<br>รูป QR Code</span>';
+      btnDeleteQr.style.display = 'none';
+    }
+  }
+
+  qrFileInput.addEventListener('change', () => {
+    const file = qrFileInput.files && qrFileInput.files[0];
+    if (!file) {
+      pendingQrDataUrl = null;
+      btnUploadQr.disabled = true;
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      showToast('ขนาดไฟล์รูปภาพต้องไม่เกิน 3 MB', 'warning');
+      qrFileInput.value = '';
+      pendingQrDataUrl = null;
+      btnUploadQr.disabled = true;
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingQrDataUrl = String(reader.result || '');
+      renderQrPreview(pendingQrDataUrl, false);
+      btnUploadQr.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  async function uploadPendingQr() {
+    if (!pendingQrDataUrl) return false;
+    btnUploadQr.disabled = true;
+    const res = await apiFetch('/api/admin/settings/qr-image', {
+      method: 'POST',
+      body: { image_data: pendingQrDataUrl }
+    });
+    pendingQrDataUrl = null;
+    qrFileInput.value = '';
+    renderQrPreview(res.qr_image_url, true);
+    showToast(res.message);
+    return true;
+  }
+
+  btnUploadQr.addEventListener('click', async () => {
+    try {
+      await uploadPendingQr();
+    } catch (err) {
+      btnUploadQr.disabled = false;
+      showToast(err.message, 'error');
+    }
+  });
+
+  btnDeleteQr.addEventListener('click', async () => {
+    if (!confirm('ยืนยันลบรูปภาพ QR Code ชำระเงินนี้ใช่หรือไม่?')) return;
+    try {
+      const res = await apiFetch('/api/admin/settings/qr-image', { method: 'DELETE' });
+      pendingQrDataUrl = null;
+      qrFileInput.value = '';
+      btnUploadQr.disabled = true;
+      renderQrPreview(null, false);
+      showToast(res.message);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   async function loadSettings() {
     const res = await apiFetch('/api/admin/settings');
     const st = res.settings;
@@ -372,11 +448,15 @@
     document.getElementById('set-bank-owner').value = st.bank_account_name || '';
     document.getElementById('set-pp-id').value = st.promptpay_id || '';
     document.getElementById('set-pp-name').value = st.promptpay_name || '';
+    renderQrPreview(st.qr_image_url || null, Boolean(st.qr_image_url));
   }
 
   document.getElementById('settings-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
+      if (pendingQrDataUrl) {
+        await uploadPendingQr();
+      }
       await apiFetch('/api/admin/settings', {
         method: 'PUT',
         body: {

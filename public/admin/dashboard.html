@@ -368,6 +368,24 @@
               <input type="text" id="set-pp-name">
             </div>
           </div>
+
+          <div class="form-group">
+            <label>รูปภาพ QR Code สำหรับสแกนชำระเงิน (PNG / JPG / WEBP ไม่เกิน 3 MB)</label>
+            <div class="qr-upload-box">
+              <div class="qr-preview-frame" id="qr-preview-frame">
+                <span>ยังไม่ได้อัปโหลด<br>รูป QR Code</span>
+              </div>
+              <div style="flex:1; min-width:220px;">
+                <input type="file" id="set-qr-file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:0.65rem;">
+                <div class="flex-row">
+                  <button type="button" class="btn btn-gold btn-sm" id="btn-upload-qr" disabled>อัปโหลดรูป QR Code</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="btn-delete-qr" style="display:none;">ลบรูป QR</button>
+                </div>
+                <div class="text-muted mt-1" style="font-size:0.82rem;">รูปนี้จะนำไปแสดงให้ลูกค้าสแกนจ่ายในหน้าพนักงานตอนรับชำระเงินและหน้าแรกของร้าน</div>
+              </div>
+            </div>
+          </div>
+
           <button type="submit" class="btn btn-primary">บันทึกการตั้งค่าทั้งหมด</button>
         </form>
       </div>

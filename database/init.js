@@ -29,6 +29,13 @@ async function initDatabase() {
     await connection.query(schemaSql);
     console.log(`Schema applied to database "${database}".`);
 
+    // Ensure qr_image_url column exists on existing shop_settings table (safe migration)
+    const [qrCols] = await connection.query(`SHOW COLUMNS FROM shop_settings LIKE 'qr_image_url'`);
+    if (qrCols.length === 0) {
+      await connection.query(`ALTER TABLE shop_settings ADD COLUMN qr_image_url VARCHAR(255) NULL AFTER promptpay_name`);
+      console.log('Added qr_image_url column to shop_settings table.');
+    }
+
     // 1. Default Shop Settings
     await connection.query(
       `INSERT IGNORE INTO shop_settings

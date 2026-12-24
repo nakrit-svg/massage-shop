@@ -21,7 +21,8 @@ router.get('/shop-info', async (req, res, next) => {
       bank_account_number: settings.bank_account_number,
       bank_account_name: settings.bank_account_name,
       promptpay_id: settings.promptpay_id,
-      promptpay_name: settings.promptpay_name
+      promptpay_name: settings.promptpay_name,
+      qr_image_url: settings.qr_image_url || null
     });
   } catch (err) {
     next(err);

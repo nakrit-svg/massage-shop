@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS shop_settings (
   bank_account_name VARCHAR(150) DEFAULT 'ร้านอิสกร การนวดแผนไทย',
   promptpay_id VARCHAR(30) DEFAULT '0812345678',
   promptpay_name VARCHAR(150) DEFAULT 'อิสกร การนวดแผนไทย',
+  qr_image_url VARCHAR(255) NULL,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

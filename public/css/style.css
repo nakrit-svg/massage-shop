@@ -996,6 +996,61 @@ tbody tr:hover {
   color: #FFFFFF;
 }
 
+/* QR Code Upload & Payment Display */
+.qr-upload-box {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  padding: 1rem;
+  background: var(--surface-soft);
+  border: 1.5px dashed #CBBFA7;
+  border-radius: 12px;
+}
+
+.qr-preview-frame {
+  width: 150px;
+  height: 150px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.4rem;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.qr-preview-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.payment-qr-wrap {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.payment-qr-img {
+  width: 220px;
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  background: #FFFFFF;
+  padding: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
 @media print {
   .navbar, .no-print, .tabs { display: none !important; }
   body { background: #FFF; }

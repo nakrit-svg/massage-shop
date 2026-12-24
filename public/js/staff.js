@@ -384,14 +384,20 @@
     const box = document.getElementById('complete-payment-box');
 
     if (selectedPaymentMethod === 'promptpay_qr') {
-      const payload = buildPromptPayPayload(p.promptpay_id, amount);
+      const qrBlock = p.qr_image_url
+        ? `
+          <div class="payment-qr-wrap">
+            <img src="${escapeHtml(p.qr_image_url)}" alt="QR Code พร้อมเพย์" class="payment-qr-img">
+            <span class="text-muted" style="font-size:0.8rem;">สแกน QR Code เพื่อชำระเงิน</span>
+          </div>
+        `
+        : `<div class="text-muted mt-1" style="font-size:0.82rem;">(ยังไม่ได้อัปโหลดรูป QR Code — ผู้ดูแลระบบสามารถเพิ่มรูปได้ที่หน้าตั้งค่าร้าน)</div>`;
+
       box.innerHTML = `
         <div><strong>สแกน QR พร้อมเพย์ (PromptPay)</strong></div>
         <div class="mt-1">พร้อมเพย์: <strong>${escapeHtml(p.promptpay_id)}</strong> (${escapeHtml(p.promptpay_name)})</div>
         <div>ยอดชำระ: <strong style="color:var(--primary); font-size:1.15rem;">${amountText}</strong></div>
-        <div class="mt-1" style="font-size:0.76rem; word-break:break-all; color:var(--text-muted);">
-          EMVCo Payload: <code>${escapeHtml(payload)}</code>
-        </div>
+        ${qrBlock}
       `;
     } else if (selectedPaymentMethod === 'bank_transfer') {
       box.innerHTML = `

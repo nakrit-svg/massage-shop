@@ -1,8 +1,21 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { pool, getShopSettings } = require('../config/db');
 const { authenticate, authorize } = require('../middleware/auth');
 const { toMySQLDate } = require('../utils/time');
+
+const UPLOADS_DIR = path.join(__dirname, '..', '..', 'public', 'uploads');
+
+function removeOldQrFile(qrUrl) {
+  if (!qrUrl || !String(qrUrl).startsWith('/uploads/')) return;
+  const filename = path.basename(String(qrUrl));
+  const fullPath = path.join(UPLOADS_DIR, filename);
+  if (fs.existsSync(fullPath)) {
+    try { fs.unlinkSync(fullPath); } catch (_) {}
+  }
+}
 
 const router = express.Router();
 router.use(authenticate, authorize('admin'));
@@ -50,6 +63,55 @@ router.put('/settings', async (req, res, next) => {
     );
     const settings = await getShopSettings(pool);
     res.json({ message: 'บันทึกการตั้งค่าร้านเรียบร้อยแล้ว', settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/settings/qr-image — อัปโหลดรูปภาพ QR Code ชำระเงิน (PNG / JPG / WEBP <= 3 MB)
+router.post('/settings/qr-image', async (req, res, next) => {
+  try {
+    const { image_data } = req.body || {};
+    if (!image_data || typeof image_data !== 'string') {
+      return res.status(400).json({ error: 'กรุณาเลือกไฟล์รูปภาพ QR Code ก่อนอัปโหลด' });
+    }
+
+    const match = image_data.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) {
+      return res.status(400).json({ error: 'รองรับเฉพาะไฟล์รูปภาพ PNG, JPG หรือ WEBP เท่านั้น' });
+    }
+
+    const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length > 3 * 1024 * 1024) {
+      return res.status(400).json({ error: 'ขนาดไฟล์รูปภาพต้องไม่เกิน 3 MB' });
+    }
+
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    const current = await getShopSettings(pool);
+    const filename = `payment-qr-${Date.now()}.${ext}`;
+    const targetPath = path.join(UPLOADS_DIR, filename);
+    fs.writeFileSync(targetPath, buffer);
+
+    const newUrl = `/uploads/${filename}`;
+    await pool.query('UPDATE shop_settings SET qr_image_url = ? WHERE id = 1', [newUrl]);
+    removeOldQrFile(current.qr_image_url);
+
+    const settings = await getShopSettings(pool);
+    res.json({ message: 'อัปโหลดรูปภาพ QR Code ชำระเงินเรียบร้อยแล้ว', qr_image_url: newUrl, settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/admin/settings/qr-image — ลบรูปภาพ QR Code ชำระเงิน
+router.delete('/settings/qr-image', async (req, res, next) => {
+  try {
+    const current = await getShopSettings(pool);
+    await pool.query('UPDATE shop_settings SET qr_image_url = NULL WHERE id = 1');
+    removeOldQrFile(current.qr_image_url);
+    const settings = await getShopSettings(pool);
+    res.json({ message: 'ลบรูปภาพ QR Code เรียบร้อยแล้ว', settings });
   } catch (err) {
     next(err);
   }

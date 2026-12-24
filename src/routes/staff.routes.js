@@ -113,7 +113,8 @@ router.get('/dashboard', authenticate, authorize('staff', 'admin'), async (req, 
         bank_account_number: settings.bank_account_number,
         bank_account_name: settings.bank_account_name,
         promptpay_id: settings.promptpay_id,
-        promptpay_name: settings.promptpay_name
+        promptpay_name: settings.promptpay_name,
+        qr_image_url: settings.qr_image_url || null
       },
       bookings: enrichedBookings,
       beds: liveBeds,
